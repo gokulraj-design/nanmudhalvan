@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntelliFarm | Ultimate Agricultural Intelligence</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #059669;
+            --primary-light: #34d399;
+            --secondary: #1e293b;
+            --accent: #fbbf24;
+            --bg: #f8fafc;
+            --white: #ffffff;
+            --text-muted: #64748b;
+            --glass: rgba(255, 255, 255, 0.7);
+            --shadow-premium: 0 10px 30px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top right, #ecfdf5, #f1f5f9);
+            color: var(--secondary);
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: var(--shadow-premium);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #065f46 0%, #10b981 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-up {
+            animation: slideUp 0.5s ease-out forwards;
+        }
+
+        /* Digital Twin Specifics */
+        .health-gauge {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--white);
+            box-shadow: var(--shadow-premium), inset 0 0 20px rgba(0, 0, 0, 0.02);
+            border: 8px solid #f1f5f9;
+            position: relative;
+        }
+
+        .health-gauge::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 8px solid var(--primary);
+            clip-path: polygon(0 0, 100% 0, 100% 82%, 0 82%);
+            z-index: 1;
+        }
+
+        /* Custom Scrollbar */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Floating Nav Active State */
+        .active-nav::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+    </style>
+</head>
+
+<body class="max-w-md mx-auto min-h-screen flex flex-col antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [language, setLanguage] = useState('en');
+            const [isListening, setIsListening] = useState(false);
+            const [inputValue, setInputValue] = useState('');
+            const [isTyping, setIsTyping] = useState(false);
+
+            // Centralized Mock Data (Simulating Backend)
+            const [marketPrices] = useState([
+                { crop: "Wheat", price: "2,125", trend: "+2.4%", up: true, state: "Punjab" },
+                { crop: "Rice", price: "2,450", trend: "+1.8%", up: true, state: "Telangana" },
+                { crop: "Cotton", price: "3,100", trend: "-0.5%", up: false, state: "Gujarat" },
+                { crop: "Tomato", price: "1,800", trend: "+5.2%", up: true, state: "Maharashtra" }
+            ]);
+
+            const [listings] = useState([
+                { name: "Satish Kumar", type: "Organic Wheat", price: "2,100", rating: "4.9", id: 1 },
+                { name: "Lakshmi Rao", type: "Premium Rice", price: "2,400", rating: "4.8", id: 2 },
+                { name: "Suresh P.", type: "Fresh Tomatoes", price: "1,750", rating: "4.7", id: 3 }
+            ]);
+
+            const [chatMessages, setChatMessages] = useState([
+                { id: 1, text: "Welcome to IntelliFarm AI. I'm your agricultural expert. How can I help you today?", sender: 'ai' }
+            ]);
+
+            const translations = {
+                en: { welcome: "IntelliFarm", sub: "Agricultural Intelligence", doctor: "AI Health Scan", twin: "Digital Twin", market: "Marketplace", chat: "AgriChat", suggest: "AI Suggestion" },
+                hi: { welcome: "इंटेलीफार्म", sub: "कृषि बुद्धिमत्ता", doctor: "AI स्वास्थ्य जांच", twin: "डिजिटल ट्विन", market: "बाज़ार", chat: "AgriChat", suggest: "AI सुझाव" },
+                te: { welcome: "ఇంటెల్లిఫామ్", sub: "అగ్రికల్చరల్ ఇంటెలిజెన్స్", doctor: "AI హెల్త్ స్కాన్", twin: "డిజిటల్ ట్విన్", market: "మార్కెట్ ప్లేస్", chat: "AgriChat", suggest: "AI సూచన" }
+            };
+
+            const t = translations[language];
+
+            const handleSendMessage = async () => {
+                if (!inputValue.trim()) return;
+
+                const userText = inputValue;
+                setChatMessages(prev => [...prev, { id: Date.now(), text: userText, sender: 'user' }]);
+                setInputValue('');
+                setIsTyping(true);
+
+                // Simulated AI Logic (Based on Backend server.js)
+                setTimeout(() => {
+                    let aiResponse = "I'm your IntelliFarm assistant. For the most accurate advice, please scan your crop or consult our marketplace.";
+                    const inputLower = userText.toLowerCase();
+
+                    if (inputLower.includes('water') || inputLower.includes('irrigation')) {
+                        aiResponse = "Optimal irrigation is crucial. Most plants benefit from early morning watering when temperatures are cooler and evaporation is low.";
+                    } else if (inputLower.includes('pest') || inputLower.includes('insect') || inputLower.includes('disease')) {
+                        aiResponse = "I recommend using the 'AI Health Scan' feature. It uses computer vision to identify diseases and suggest eco-friendly treatments.";
+                    } else if (inputLower.includes('price') || inputLower.includes('rate') || inputLower.includes('market')) {
+                        aiResponse = "Market rates fluctuate daily. Currently, Wheat is trading at ₹2,125 in Punjab. Check the Marketplace tab for live regional trends.";
+                    } else if (inputLower.includes('nitrogen') || inputLower.includes('soil')) {
+                        aiResponse = "Your soil currently shows 65% Nitrogen. This is optimal for Wheat at this stage of the growth cycle.";
+                    }
+
+                    setChatMessages(prev => [...prev, { id: Date.now() + 1, text: aiResponse, sender: 'ai' }]);
+                    setIsTyping(false);
+                }, 800);
+            };
+
+            return (
+                <div className="flex flex-col min-h-screen pb-28">
+                    {/* Premium Header */}
+                    <header className="px-6 pt-8 pb-4 flex justify-between items-center bg-white/30 backdrop-blur-md sticky top-0 z-40">
+                        <div>
+                            <h1 className="text-3xl font-extrabold tracking-tight gradient-text leading-none">{t.welcome}</h1>
+                            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mt-1">{t.sub}</p>
+                        </div>
+                        <div className="flex bg-slate-200/50 rounded-full p-1 border border-white/50">
+                            {['en', 'hi', 'te'].map(lang => (
+                                <button
+                                    key={lang}
+                                    onClick={() => setLanguage(lang)}
+                                    className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all duration-300 ${language === lang ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                >
+                                    {lang.toUpperCase()}
+                                </button>
+                            ))}
+                        </div>
+                    </header>
+
+                    {/* Main Content Areas */}
+                    <main className="flex-grow p-6">
+                        {activeTab === 'home' && (
+                            <div className="space-y-6 animate-up">
+                                {/* Dashboard Hero */}
+                                <div className="glass-card rounded-[2.5rem] p-6 text-white bg-emerald-800 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 -mr-12 -mt-12 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl"></div>
+                                    <div className="z-10 relative">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                            <span className="text-emerald-100 text-[10px] font-bold tracking-widest uppercase">Field Monitoring Live</span>
+                                        </div>
+                                        <h2 className="text-2xl font-bold mb-1">Optimal Growth</h2>
+                                        <p className="text-emerald-100/70 text-xs mb-8">System predicts harvest in 14 days.</p>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+                                                <p className="text-[10px] text-emerald-200 uppercase font-black mb-1">Moisture</p>
+                                                <p className="text-2xl font-bold">64%</p>
+                                            </div>
+                                            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+                                                <p className="text-[10px] text-emerald-200 uppercase font-black mb-1">Temp</p>
+                                                <p className="text-2xl font-bold">28°C</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Main Shortcuts */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div onClick={() => setActiveTab('doctor')} className="glass-card p-6 rounded-[2rem] cursor-pointer hover:border-emerald-300 transition-all group">
+                                        <div className="w-12 h-12 bg-rose-50 rounded-2xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🩺</div>
+                                        <h3 className="font-bold text-slate-800 text-sm">{t.doctor}</h3>
+                                        <p className="text-[10px] text-slate-400 mt-1">AI Disease Detection</p>
+                                    </div>
+                                    <div onClick={() => setActiveTab('market')} className="glass-card p-6 rounded-[2rem] cursor-pointer hover:border-emerald-300 transition-all group">
+                                        <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">💰</div>
+                                        <h3 className="font-bold text-slate-800 text-sm">{t.market}</h3>
+                                        <p className="text-[10px] text-slate-400 mt-1">Live Trading Rates</p>
+                                    </div>
+                                </div>
+
+                                <div onClick={() => setActiveTab('chat')} className="glass-card p-6 rounded-[2rem] flex items-center justify-between cursor-pointer group">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-3xl group-hover:rotate-12 transition">💬</div>
+                                        <div>
+                                            <h3 className="font-bold text-slate-800">AgriChat AI</h3>
+                                            <p className="text-xs text-slate-400">Your 24/7 Expert Assistant</p>
+                                        </div>
+                                    </div>
+                                    <span className="bg-slate-100 p-2 rounded-full text-slate-300 group-hover:text-emerald-500 transition">→</span>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'chat' && (
+                            <div className="flex flex-col h-[70vh] animate-up">
+                                <div className="flex-grow overflow-y-auto space-y-4 pr-1 scrollbar-hide pb-6">
+                                    {chatMessages.map(msg => (
+                                        <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                            <div className={`max-w-[85%] px-5 py-4 rounded-[1.8rem] text-sm font-medium shadow-sm leading-relaxed ${msg.sender === 'user' ? 'bg-emerald-600 text-white rounded-tr-none' : 'bg-white text-slate-800 rounded-tl-none border border-slate-100'}`}>
+                                                {msg.text}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {isTyping && (
+                                        <div className="flex justify-start">
+                                            <div className="bg-slate-50 px-5 py-2 rounded-full text-[10px] font-bold text-slate-400 animate-pulse uppercase tracking-widest">AgriChat is thinking...</div>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="relative pt-4">
+                                    <input
+                                        type="text"
+                                        value={inputValue}
+                                        onChange={(e) => setInputValue(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                                        placeholder="Ask about crops, pests, prices..."
+                                        className="w-full bg-white border border-slate-200 rounded-[2rem] px-6 py-5 text-sm focus:outline-none focus:ring-4 focus:ring-emerald-500/10 shadow-lg pr-16"
+                                    />
+                                    <button
+                                        onClick={handleSendMessage}
+                                        className="absolute right-3 top-[calc(50%+8px)] -translate-y-1/2 w-10 h-10 bg-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-lg active:scale-90 transition"
+                                    >
+                                        <span className="text-xl">↑</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'twin' && (
+                            <div className="space-y-6 animate-up">
+                                <div className="glass-card p-10 rounded-[3rem] text-center relative overflow-hidden">
+                                    <div className="absolute -top-12 -left-12 w-48 h-48 bg-emerald-100 rounded-full blur-3xl opacity-40"></div>
+                                    <div className="relative z-10">
+                                        <div className="health-gauge mx-auto mb-8 hover:scale-105 transition-transform duration-500">
+                                            <h2 className="text-5xl font-extrabold text-slate-800 leading-none">82</h2>
+                                            <p className="text-[10px] font-black text-emerald-600 tracking-[0.2em] mt-2">HEALTH INDEX</p>
+                                        </div>
+
+                                        <div className="space-y-6">
+                                            {[
+                                                { label: "Nitrogen (N)", val: 65, color: "bg-blue-500", icon: "💧" },
+                                                { label: "Phosphorus (P)", val: 42, color: "bg-purple-500", icon: "🌋" },
+                                                { label: "Potassium (K)", val: 78, color: "bg-emerald-500", icon: "🌿" }
+                                            ].map(stat => (
+                                                <div key={stat.label} className="space-y-2">
+                                                    <div className="flex justify-between text-[11px] font-black text-slate-500 px-1 uppercase tracking-wider">
+                                                        <span>{stat.label}</span>
+                                                        <span className="text-slate-800">{stat.val}%</span>
+                                                    </div>
+                                                    <div className="h-4 bg-slate-100 rounded-full overflow-hidden p-[3px] border border-white">
+                                                        <div className={`h-full ${stat.color} rounded-full transition-all duration-1000 ease-out`} style={{ width: `${stat.val}%` }}></div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="bg-emerald-50 p-6 rounded-[2.5rem] border border-emerald-100 shadow-sm">
+                                    <h4 className="text-emerald-900 font-black text-xs mb-2 flex items-center gap-2 uppercase tracking-widest">
+                                        <span>💡</span> {t.suggest}
+                                    </h4>
+                                    <p className="text-sm text-emerald-800/80 leading-relaxed font-medium">Your soil shows a slight Phosphorus deficit. We recommend a targeted DAP application within the next 48 hours for optimal root strengthening.</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'market' && (
+                            <div className="space-y-6 animate-up">
+                                <div className="flex justify-between items-end">
+                                    <h3 className="text-xl font-bold text-slate-800">Live Market Feed</h3>
+                                    <span className="text-[10px] font-black text-emerald-600 bg-emerald-100/50 px-3 py-1.5 rounded-full uppercase tracking-tighter">Real-time Data</span>
+                                </div>
+
+                                <div className="flex gap-4 overflow-x-auto scrollbar-hide py-2 -mx-2 px-2">
+                                    {marketPrices.map((item, i) => (
+                                        <div key={i} className="min-w-[160px] glass-card p-5 rounded-[2.2rem] border-b-4 border-emerald-500">
+                                            <span className="block text-[10px] text-slate-400 font-black uppercase tracking-widest mb-2">{item.crop}</span>
+                                            <span className="text-2xl font-black text-slate-800">₹{item.price}</span>
+                                            <div className="flex items-center gap-1.5 mt-3">
+                                                <span className={`text-[10px] font-bold ${item.up ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                                    {item.up ? '▲' : '▼'} {item.trend}
+                                                </span>
+                                                <span className="text-[10px] text-slate-400 font-medium">| {item.state}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="space-y-3 pt-4">
+                                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Certified Suppliers</h3>
+                                    {listings.map((pro) => (
+                                        <div key={pro.id} className="glass-card p-5 rounded-[2.2rem] flex justify-between items-center group hover:scale-[1.02] transition-transform cursor-pointer">
+                                            <div className="flex gap-4 items-center">
+                                                <div className="w-14 h-14 bg-slate-100 rounded-3xl flex items-center justify-center text-xl font-bold text-slate-400">{pro.name[0]}</div>
+                                                <div>
+                                                    <h4 className="font-bold text-slate-800">{pro.type}</h4>
+                                                    <p className="text-[11px] text-slate-400 font-bold mt-0.5">{pro.name} • <span className="text-amber-500">⭐ {pro.rating}</span></p>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <span className="block font-black text-emerald-700 text-lg leading-none mb-2">₹{pro.price}</span>
+                                                <button className="bg-emerald-600 text-white px-5 py-2 rounded-2xl text-[10px] font-black shadow-lg shadow-emerald-200 active:scale-95 transition">BUY</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'doctor' && (
+                            <div className="space-y-8 animate-up">
+                                <div className="glass-card border-2 border-dashed border-emerald-200 rounded-[3.5rem] p-16 bg-emerald-50/20 flex flex-col items-center justify-center min-h-[350px] group cursor-pointer hover:bg-emerald-50 transition-all">
+                                    <div className="w-24 h-24 bg-emerald-600 text-white rounded-[2.5rem] flex items-center justify-center shadow-2xl shadow-emerald-200 mb-8 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+                                        <span className="text-5xl">📸</span>
+                                    </div>
+                                    <h3 className="text-xl font-extrabold text-slate-800">Scan Crop for AI</h3>
+                                    <p className="text-xs text-slate-400 max-w-[220px] text-center mt-3 font-medium leading-relaxed">Instantly diagnose pests, fungal infections, and nutrient deficiencies.</p>
+                                </div>
+                                <button className="w-full bg-emerald-600 text-white py-6 rounded-[2.5rem] font-black text-sm shadow-2xl shadow-emerald-200 active:scale-[0.98] transition-all hover:bg-emerald-700">
+                                    START NEURAL SCAN
+                                </button>
+                                <div className="flex justify-center items-center gap-4 opacity-30 px-10">
+                                    <div className="h-[1px] flex-grow bg-slate-400"></div>
+                                    <span className="text-[8px] font-black uppercase tracking-[0.3em] whitespace-nowrap">Proprietary Vision V4.2</span>
+                                    <div className="h-[1px] flex-grow bg-slate-400"></div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Premium Floating Navigation */}
+                    <footer className="fixed bottom-8 left-1/2 -translate-x-1/2 w-[90%] max-w-sm glass-card border-white/60 p-3 rounded-[3rem] shadow-2xl z-50">
+                        <nav className="flex justify-between items-center px-4">
+                            {[
+                                { id: 'home', icon: '🏠', label: 'Home' },
+                                { id: 'doctor', icon: '🔍', label: 'Scan' },
+                                { id: 'chat', icon: '💬', label: 'Chat' },
+                                { id: 'market', icon: '💰', label: 'Market' },
+                                { id: 'twin', icon: '🌱', label: 'Twin' }
+                            ].map(nav => (
+                                <button
+                                    key={nav.id}
+                                    onClick={() => setActiveTab(nav.id)}
+                                    className={`flex flex-col items-center transition-all duration-300 relative py-2 ${activeTab === nav.id ? 'text-emerald-600 scale-110 active-nav' : 'text-slate-400 hover:text-slate-600'}`}
+                                >
+                                    <span className={`text-2xl mb-1 ${activeTab === nav.id ? 'translate-y-[-2px]' : ''}`}>{nav.icon}</span>
+                                    <span className="text-[8px] font-black uppercase tracking-tighter">{nav.label}</span>
+                                </button>
+                            ))}
+                        </nav>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
